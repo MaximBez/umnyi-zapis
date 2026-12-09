@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Запис до барбера</title>
+<meta name="description" content="Онлайн-запис до барбера: оберіть послугу, майстра і зручний час.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='29' fill='%230a0a0b' stroke='%23C9A45C' stroke-width='3'/%3E%3Ctext x='32' y='42' font-family='Georgia,serif' font-size='26' font-weight='700' fill='%23C9A45C' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap&subset=cyrillic" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --bg:#0a0a0b; --s1:#141416; --s2:#1c1c20; --line:rgba(255,255,255,.08);
+  --text:#f3efe8; --muted:#8e8a82; --danger:#ff6b5e; --ok:#5fcf8f;
+  --accent:#c9a45c; --accent-rgb:201,164,92; --on-accent:#111;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{
+  margin:0;color:var(--text);background:
+    radial-gradient(900px 420px at 50% -120px,rgba(var(--accent-rgb),.10),transparent 70%),var(--bg);
+  font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-size:16px;line-height:1.4;-webkit-font-smoothing:antialiased;
+  overscroll-behavior-y:none;-webkit-user-select:none;user-select:none;
+}
+input,textarea{-webkit-user-select:text;user-select:text}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:left}
+a{color:inherit;text-decoration:none}
+button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+.ic{width:20px;height:20px;flex:none}
+#app{max-width:520px;margin:0 auto;min-height:100vh;position:relative}
+
+/* верхня панель — лише у звичайному браузері */
+#topbar{position:fixed;top:0;left:0;right:0;z-index:20;display:none;pointer-events:none}
+#topbar.show{display:block}
+#topbar .in{max-width:520px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;
+  background:linear-gradient(180deg,rgba(10,10,11,.92),rgba(10,10,11,.6) 70%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);pointer-events:auto}
+#tbBack{width:44px;height:44px;border-radius:50%;background:var(--s1);border:1px solid var(--line);display:grid;place-items:center;transition:transform .15s}
+#tbBack:active{transform:scale(.92)}
+#tbTitle{font-family:'Playfair Display',serif;font-weight:700;letter-spacing:.14em;font-size:13px;text-transform:uppercase;color:var(--muted)}
+body.has-topbar .screen{padding-top:64px}
+
+/* екрани та переходи */
+#view{position:relative}
+.screen{padding-bottom:130px;min-height:100vh}
+.in-fwd{animation:inFwd .32s var(--ease) both}
+.in-back{animation:inBack .32s var(--ease) both}
+.out{animation:out .11s ease forwards}
+@keyframes inFwd{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
+@keyframes inBack{from{opacity:0;transform:translateX(-30px)}to{opacity:1;transform:none}}
+@keyframes out{to{opacity:0;transform:translateY(4px)}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.stag>*{animation:rise .45s var(--ease) backwards;animation-delay:calc(var(--i,0)*45ms + 60ms)}
+.pad{padding:0 18px}
+
+/* заголовок кроку */
+.head{padding:18px 18px 14px}
+body:not(.has-topbar) .head{padding-top:22px}
+.steps{display:flex;gap:6px;margin-bottom:18px}
+.steps i{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;position:relative}
+.steps i.on::after{content:'';position:absolute;inset:0;background:var(--accent);animation:grow .5s var(--ease) both;transform-origin:left}
+@keyframes grow{from{transform:scaleX(0)}to{transform:none}}
+.kicker{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.head h2{font-family:'Playfair Display',serif;font-size:30px;line-height:1.15;margin-top:6px}
+.sub{color:var(--muted);margin-top:6px;font-size:15px}
+
+/* кнопки */
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 20px;border-radius:18px;font-weight:600;font-size:16px;text-align:center;
+  transition:transform .15s var(--ease),opacity .2s,background .2s;width:100%}
+.btn:active{transform:scale(.97)}
+.btn.xl{min-height:64px;font-size:17px;border-radius:20px}
+.btn.primary{background:var(--accent);color:var(--on-accent);box-shadow:0 10px 30px -10px rgba(var(--accent-rgb),.6)}
+.btn.ghost{background:var(--s1);border:1px solid var(--line)}
+.btn.danger{background:rgba(255,107,94,.14);color:var(--danger);border:1px solid rgba(255,107,94,.3)}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.btn.sm{min-height:46px;font-size:15px;border-radius:14px}
+.badge{min-width:24px;height:24px;border-radius:12px;background:var(--accent);color:var(--on-accent);font-size:13px;font-weight:700;display:grid;place-items:center;padding:0 7px}
+
+/* Hero */
+.hero{position:relative;min-height:430px;display:flex;align-items:flex-end;padding:calc(env(safe-area-inset-top) + 24px) 20px 26px;overflow:hidden;isolation:isolate;background:#111}
+.hero .cover{position:absolute;inset:0;background:center/cover no-repeat;z-index:-2;filter:grayscale(.35) brightness(.8)}
+.hero::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(10,10,11,.5) 0%,rgba(10,10,11,.25) 30%,rgba(10,10,11,.85) 78%,var(--bg) 100%)}
+.hero-in{width:100%}
+.logo{width:88px;height:88px;border-radius:50%;display:grid;place-items:center;overflow:hidden;margin-bottom:18px;
+  background:rgba(10,10,11,.72);border:1.5px solid var(--accent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  box-shadow:0 0 0 6px rgba(var(--accent-rgb),.12),0 14px 40px -8px rgba(var(--accent-rgb),.45);
+  font-family:'Playfair Display',serif;font-size:32px;font-weight:700;color:var(--accent);letter-spacing:.02em}
+.logo img{width:100%;height:100%;object-fit:cover}
+.brand{font-family:'Playfair Display',serif;font-size:40px;line-height:1.05;text-transform:uppercase;letter-spacing:.06em}
+.tag{color:rgba(243,239,232,.72);margin-top:8px;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border-radius:18px;background:rgba(255,255,255,.08);border:1px solid var(--line);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-size:13.5px;color:rgba(243,239,232,.9);max-width:100%}
+.chip .ic{width:16px;height:16px;color:var(--accent)}
+.chip span.tx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.chip.on .dot{background:var(--ok);box-shadow:0 0 0 0 rgba(95,207,143,.6);animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(95,207,143,0)}100%{box-shadow:0 0 0 0 rgba(95,207,143,0)}}
+.cta{display:grid;gap:12px;margin-top:6px}
+
+.next{margin-top:18px;padding:16px;border-radius:20px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.14),rgba(var(--accent-rgb),.04));border:1px solid rgba(var(--accent-rgb),.3);display:flex;gap:14px;align-items:center;width:100%}
+.next .k{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.next .v{font-weight:600;margin-top:3px}
+.next .s{color:var(--muted);font-size:14px;margin-top:2px}
+.info{margin-top:22px;display:grid;gap:2px;border:1px solid var(--line);border-radius:20px;overflow:hidden;background:var(--s1)}
+.info a,.info div.r{display:flex;gap:14px;align-items:center;padding:16px;min-height:56px}
+.info a+a,.info a+div.r,.info div.r+a{border-top:1px solid var(--line)}
+.info .ic{color:var(--accent)}
+.info small{display:block;color:var(--muted);font-size:12.5px}
+
+/* списки/картки */
+.list{display:grid;gap:12px;padding:0 18px}
+.card{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:78px;padding:16px;border-radius:20px;background:var(--s1);border:1.5px solid var(--line);
+  transition:transform .15s var(--ease),border-color .2s,background .2s}
+.card:active{transform:scale(.975)}
+.card.sel{border-color:var(--accent);background:linear-gradient(135deg,rgba(var(--accent-rgb),.14),rgba(var(--accent-rgb),.05))}
+.card.off{opacity:.45;pointer-events:none}
+.grow{flex:1;min-width:0}
+.t{font-weight:600;font-size:16.5px}
+.d{color:var(--muted);font-size:13.5px;margin-top:3px;display:flex;align-items:center;gap:6px}
+.d .ic{width:14px;height:14px}
+.price{font-family:'Playfair Display',serif;font-weight:700;font-size:22px;color:var(--accent);white-space:nowrap;text-align:right}
+.price small{font-family:Inter,sans-serif;font-size:12px;color:var(--muted);font-weight:500;margin-left:3px}
+.tick{position:absolute;top:-8px;right:-6px;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;transform:scale(0);transition:transform .25s var(--ease)}
+.tick .ic{width:15px;height:15px;stroke-width:3}
+.card.sel .tick{transform:scale(1)}
+.ava{position:relative;width:58px;height:58px;border-radius:50%;flex:none;overflow:hidden;background:var(--s2);border:1.5px solid var(--line);display:grid;place-items:center;
+  font-family:'Playfair Display',serif;font-weight:700;color:var(--accent);font-size:22px}
+.ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(.2)}
+.ava.sm{width:30px;height:30px;font-size:13px}
+.stack{display:flex;flex:none}
+.stack .ava{width:40px;height:40px;font-size:15px;border:2px solid var(--s1)}
+.stack .ava+.ava{margin-left:-14px}
+.card.sel .stack .ava{border-color:#2a2418}
+.soon{color:var(--accent);font-size:13px;margin-top:4px;font-weight:500}
+.soon.none{color:var(--muted)}
+
+/* skeleton */
+.sk{border-radius:20px;background:linear-gradient(90deg,var(--s1) 25%,var(--s2) 50%,var(--s1) 75%);background-size:200% 100%;animation:shimmer 1.3s infinite linear;height:80px}
+@keyframes shimmer{to{background-position:-200% 0}}
+
+/* дата й час */
+.strip{display:flex;gap:10px;overflow-x:auto;padding:4px 18px 10px;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.strip::-webkit-scrollbar{display:none}
+.day{flex:none;width:62px;height:84px;border-radius:18px;background:var(--s1);border:1.5px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;scroll-snap-align:center;
+  transition:transform .15s var(--ease),background .2s,border-color .2s;text-align:center;position:relative}
+.day:active{transform:scale(.94)}
+.day .w{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.day .n{font-size:22px;font-weight:700}
+.day .mo{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600;min-height:11px;line-height:1}
+.day.sel .mo{color:rgba(0,0,0,.55)}
+.day.today::after{content:'';position:absolute;bottom:8px;width:4px;height:4px;border-radius:50%;background:var(--accent)}
+.day.sel{background:var(--accent);border-color:var(--accent);color:var(--on-accent);box-shadow:0 10px 24px -10px rgba(var(--accent-rgb),.7)}
+.day.sel .w{color:rgba(0,0,0,.6)}
+.day.sel.today::after{background:var(--on-accent)}
+.day.off{opacity:.28;pointer-events:none}
+.daytitle{display:flex;justify-content:space-between;align-items:baseline;padding:14px 20px 12px}
+.daytitle b{font-family:'Playfair Display',serif;font-size:20px}
+.daytitle span{color:var(--muted);font-size:13.5px}
+.grp{padding:0 18px;margin-bottom:6px}
+.grp h4{margin:14px 2px 10px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.times{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.time{height:54px;border-radius:15px;background:var(--s1);border:1.5px solid var(--line);font-weight:600;font-size:17px;text-align:center;font-variant-numeric:tabular-nums;
+  transition:transform .15s var(--ease),background .2s,border-color .2s}
+.time:active{transform:scale(.93)}
+.time.sel{background:var(--accent);border-color:var(--accent);color:var(--on-accent);box-shadow:0 10px 24px -10px rgba(var(--accent-rgb),.7)}
+.fade{animation:rise .35s var(--ease) backwards}
+.empty{text-align:center;padding:48px 28px;color:var(--muted)}
+.empty .em{width:72px;height:72px;margin:0 auto 18px;border-radius:50%;background:var(--s1);border:1px solid var(--line);display:grid;place-items:center;color:var(--accent)}
+.empty .em .ic{width:30px;height:30px}
+.empty h3{color:var(--text);font-family:'Playfair Display',serif;font-size:22px;margin-bottom:8px}
+.empty .btn{margin-top:20px}
+
+/* підтвердження */
+.sum{margin:0 18px;border-radius:22px;background:var(--s1);border:1px solid var(--line);padding:6px 18px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+.row .k{color:var(--muted);font-size:14px}
+.row .v{font-weight:600;text-align:right;display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.row.total .v{font-family:'Playfair Display',serif;font-size:22px;color:var(--accent)}
+.form{padding:20px 18px 0;display:grid;gap:16px}
+.field label{display:block;font-size:13px;color:var(--muted);margin:0 2px 8px;font-weight:500}
+.field input,.field textarea{width:100%;height:58px;padding:0 16px;border-radius:16px;background:var(--s1);border:1.5px solid var(--line);color:var(--text);font:inherit;font-size:16px;outline:none;transition:border-color .2s,box-shadow .2s}
+.field textarea{height:92px;padding:14px 16px;resize:none}
+.field input:focus,.field textarea:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(var(--accent-rgb),.14)}
+.field.err input{border-color:var(--danger);animation:shake .35s}
+.field .em{color:var(--danger);font-size:13px;margin:7px 2px 0;display:none}
+.field.err .em{display:block}
+@keyframes shake{25%{transform:translateX(-6px)}60%{transform:translateX(6px)}100%{transform:none}}
+.share{margin-top:10px}
+::placeholder{color:#5f5c57}
+
+/* успіх */
+.ok-wrap{padding:calc(env(safe-area-inset-top) + 40px) 18px 0;text-align:center}
+body.has-topbar .ok-wrap{padding-top:80px}
+.check{width:96px;height:96px;margin:0 auto 22px;position:relative}
+.check svg{width:100%;height:100%}
+.check .c{stroke:var(--accent);stroke-width:2.5;fill:rgba(var(--accent-rgb),.1);stroke-dasharray:290;stroke-dashoffset:290;animation:draw .7s var(--ease) .1s forwards}
+.check .m{stroke:var(--accent);stroke-width:4;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60;animation:draw .45s var(--ease) .6s forwards}
+.check::after{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid var(--accent);opacity:0;animation:ring 1.2s ease-out .7s}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes ring{from{opacity:.7;transform:scale(1)}to{opacity:0;transform:scale(1.7)}}
+.ok-wrap h2{font-family:'Playfair Display',serif;font-size:32px}
+.ok-wrap .sub{max-width:320px;margin:8px auto 0}
+.ticket{position:relative;margin:26px 0 0;background:var(--s1);border:1px solid var(--line);border-radius:22px;padding:20px;text-align:left}
+.ticket .when{font-family:'Playfair Display',serif;font-size:26px;line-height:1.15}
+.ticket .when small{display:block;font-family:Inter,sans-serif;color:var(--accent);font-size:13px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;margin-bottom:6px}
+.ticket .sep{border-top:1.5px dashed rgba(255,255,255,.14);margin:18px -20px;position:relative}
+.ticket .sep::before,.ticket .sep::after{content:'';position:absolute;top:-10px;width:20px;height:20px;border-radius:50%;background:var(--bg);border:1px solid var(--line)}
+.ticket .sep::before{left:-11px}.ticket .sep::after{right:-11px}
+.acts{display:grid;gap:12px;margin-top:20px;text-align:left}
+.hint{font-size:13px;color:var(--muted);text-align:center;margin-top:-2px}
+
+/* мої записи */
+.bk{border-radius:20px;background:var(--s1);border:1px solid var(--line);padding:16px}
+.bk.dim{opacity:.6}
+.bk-top{display:flex;gap:14px;align-items:flex-start}
+.bk-date{width:58px;height:66px;border-radius:16px;background:var(--s2);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none}
+.bk-date b{font-family:'Playfair Display',serif;font-size:26px;line-height:1}
+.bk-date span{font-size:11.5px;color:var(--accent);text-transform:uppercase;letter-spacing:.08em;margin-top:4px;font-weight:600}
+.pill{font-size:12px;font-weight:600;border-radius:10px;padding:5px 9px;white-space:nowrap;background:rgba(255,255,255,.08);color:var(--muted)}
+.pill.ok{background:rgba(95,207,143,.14);color:var(--ok)}
+.pill.wait{background:rgba(var(--accent-rgb),.16);color:var(--accent)}
+.pill.bad{background:rgba(255,107,94,.14);color:var(--danger)}
+.bk-act{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.bk-note{font-size:13px;color:var(--muted)}
+.bk-note a{color:var(--accent);text-decoration:underline}
+.sec{margin:26px 20px 12px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600}
+
+/* нижня кнопка (браузер) */
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:26px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,var(--bg) 45%);
+  transform:translateY(120%);transition:transform .38s var(--ease);pointer-events:none}
+#bar.show{transform:none;pointer-events:auto}
+#bar .in{max-width:520px;margin:0 auto}
+#barBtn{width:100%;min-height:60px;border-radius:19px;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:17px;text-align:center;box-shadow:0 14px 34px -12px rgba(var(--accent-rgb),.7);
+  transition:transform .15s var(--ease),opacity .2s;position:relative}
+#barBtn:active{transform:scale(.97)}
+#barBtn[disabled]{opacity:.4;box-shadow:none;pointer-events:none}
+#barBtn.loading{color:transparent;pointer-events:none}
+#barBtn.loading::after{content:'';position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;border:3px solid rgba(0,0,0,.25);border-top-color:var(--on-accent);animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* шторка і тости */
+#sheet{position:fixed;inset:0;z-index:50;display:none}
+#sheet.show{display:block}
+#sheet .bd{position:absolute;inset:0;background:rgba(0,0,0,.6);opacity:0;transition:opacity .25s;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#sheet .pn{position:absolute;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;background:var(--s1);border-radius:28px 28px 0 0;border:1px solid var(--line);border-bottom:0;
+  padding:12px 20px calc(22px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .35s var(--ease)}
+#sheet.open .bd{opacity:1}
+#sheet.open .pn{transform:none}
+#sheet .gr{width:40px;height:4px;border-radius:2px;background:rgba(255,255,255,.18);margin:0 auto 18px}
+#sheet h3{font-family:'Playfair Display',serif;font-size:24px}
+#sheet p{color:var(--muted);margin:8px 0 20px}
+#sheet .btns{display:grid;gap:10px}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 16px);z-index:80;max-width:min(92vw,440px);transform:translate(-50%,-140%);transition:transform .4s var(--ease);
+  background:#26262b;border:1px solid var(--line);padding:14px 18px;border-radius:16px;font-size:14.5px;box-shadow:0 18px 40px -12px rgba(0,0,0,.7);text-align:center;pointer-events:none}
+#toast.show{transform:translate(-50%,0)}
+#toast.bad{border-color:rgba(255,107,94,.5)}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div id="topbar"><div class="in"><button id="tbBack" aria-label="Назад"></button><div id="tbTitle"></div></div></div>
+<div id="app"><main id="view"></main></div>
+<div id="bar"><div class="in"><button id="barBtn"></button></div></div>
+<div id="sheet"><div class="bd"></div><div class="pn"><div class="gr"></div><div id="sheetBody"></div></div></div>
+<div id="toast"></div>
+
+<script>
+(() => {
+'use strict';
+
+/* ============================================================
+   НАЛАШТУВАННЯ — ЦЕ ЄДИНЕ МІСЦЕ, ЯКЕ ТРЕБА МІНЯТИ ПІД КЛІЄНТА
+   (на Етапі 2 ці значення будуть братися з Google Таблиці)
+   ============================================================ */
+const CONFIG = {
+  API_URL: 'https://script.google.com/macros/s/AKfycbyHMFkj9o1GwQVMUjS2ECeq9b5UwDoFNz8G4bP5CNSUub6_OKV3mK9CiE35-JdNQoiDLw/exec',  // адреса Apps Script. ПОРОЖНЬО = демо-режим на тестових даних
+  BOT_USERNAME: '',       // ім'я бота без @, напр. blackpole_bot (для кнопки «Отримати нагадування»)
+  brand: {
+    name: 'Black Pole',                       // назва барбершопу
+    tagline: 'Чоловічі стрижки · Київ',       // підпис під назвою
+    logo: '',                                 // посилання на лого (png/jpg/svg). Порожньо = монограма з назви
+    cover: 'https://images.pexels.com/photos/4969838/pexels-photo-4969838.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=900&w=900', // фото на головному екрані
+    accent: '#C9A45C',                        // акцентний колір (hex)
+    address: 'вул. Богдана Хмельницького, 24, Київ',
+    mapsUrl: '',                              // посилання на мапу. Порожньо = пошук за адресою
+    phone: '+380671234567',
+    instagram: 'blackpole.kyiv',              // без @; порожньо = не показувати
+    reviewUrl: '',                            // відгук у Google Maps (для бота)
+    cancelHours: 3,                           // скасувати можна не пізніше ніж за N годин
+    slotStep: 30,                             // крок сітки часу, хвилин
+    minLeadMinutes: 30,                       // не записувати «на зараз»: мінімум хвилин до візиту
+    daysAhead: 14                             // на скільки днів уперед
+  }
+};
+
+const DEMO = !CONFIG.API_URL;
+let TZ = 'Europe/Kyiv';
+try { new Intl.DateTimeFormat('en', { timeZone: TZ }); } catch (e) { TZ = 'Europe/Kiev'; }
+
+/* ---------- утиліти ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const toMin = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + (m || 0); };
+const toHM = m => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const fmtPrice = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0');
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const lsDel = k => { try { localStorage.removeItem(k); } catch (e) {} };
+
+/* ---------- дати (все у часі Києва, без Date-пасток) ---------- */
+function kyivNow() {
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+  const g = t => parts.find(p => p.type === t).value;
+  return { date: `${g('year')}-${g('month')}-${g('day')}`, min: (+g('hour') % 24) * 60 + +g('minute') };
+}
+const dateUTC = d => { const [y, m, dd] = d.split('-').map(Number); return Date.UTC(y, m - 1, dd); };
+const addDays = (d, n) => { const t = new Date(dateUTC(d) + n * 864e5); return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`; };
+const dow = d => new Date(dateUTC(d)).getUTCDay();
+const dayNum = d => +d.slice(8, 10);
+const absMin = (d, min) => dateUTC(d) / 60000 + min;
+const WD_S = ['Нд', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+const WD_L = ['неділя', 'понеділок', 'вівторок', 'середа', 'четвер', 'пʼятниця', 'субота'];
+const MON_G = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
+const MON_S = ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'];
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const plural = (n, f) => { const a = n % 10, b = n % 100; return (a === 1 && b !== 11) ? f[0] : (a >= 2 && a <= 4 && (b < 12 || b > 14)) ? f[1] : f[2]; };
+const monIdx = d => +d.slice(5, 7) - 1;
+function longDate(d) { return `${cap(WD_L[dow(d)])}, ${dayNum(d)} ${MON_G[monIdx(d)]}`; }
+function relDay(d) {
+  const n = kyivNow().date;
+  if (d === n) return 'сьогодні';
+  if (d === addDays(n, 1)) return 'завтра';
+  return `${WD_S[dow(d)].toLowerCase()}, ${dayNum(d)} ${MON_S[monIdx(d)]}`;
+}
+
+/* ---------- Telegram ---------- */
+const tg = window.Telegram && window.Telegram.WebApp;
+const IS_TG = !!(tg && tg.initData);
+// В обычном браузере зум разрешён; внутри Telegram Mini App отключаем, чтобы поля не «прыгали»
+if (IS_TG) { try { const vp = document.querySelector('meta[name="viewport"]'); if (vp) vp.setAttribute('content', vp.getAttribute('content') + ', maximum-scale=1, user-scalable=no'); } catch (e) {} }
+const tgAtLeast = v => { try { return tg && tg.isVersionAtLeast(v); } catch (e) { return false; } };
+if (tg) {
+  try { tg.ready(); tg.expand(); } catch (e) {}
+  if (IS_TG) { try { tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {} }
+}
+const tgUser = (IS_TG && tg.initDataUnsafe && tg.initDataUnsafe.user) || null;
+
+const hap = {
+  tap() { try { IS_TG ? tg.HapticFeedback.impactOccurred('light') : navigator.vibrate && navigator.vibrate(8); } catch (e) {} },
+  sel() { try { IS_TG ? tg.HapticFeedback.selectionChanged() : navigator.vibrate && navigator.vibrate(5); } catch (e) {} },
+  ok() { try { IS_TG ? tg.HapticFeedback.notificationOccurred('success') : navigator.vibrate && navigator.vibrate([12, 40, 18]); } catch (e) {} },
+  err() { try { IS_TG ? tg.HapticFeedback.notificationOccurred('error') : navigator.vibrate && navigator.vibrate([30, 40, 30]); } catch (e) {} }
+};
+
+function openUrl(u) {
+  try {
+    if (IS_TG) {
+      if (/^https?:\/\/t\.me\//.test(u) && tg.openTelegramLink) tg.openTelegramLink(u); else tg.openLink(u);
+    } else window.open(u, '_blank', 'noopener');
+  } catch (e) { window.open(u, '_blank', 'noopener'); }
+}
+
+/* ---------- іконки ---------- */
+const I = {
+  pin: '<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  phone: '<path d="M5 4h3.5l1.8 4.5-2.2 1.4a11 11 0 0 0 5 5l1.4-2.2L20 14.5V18a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2Z"/>',
+  insta: '<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.6"/><circle cx="17" cy="7" r=".8" fill="currentColor"/>',
+  scissors: '<circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8 7.5 20 18M8 16.5 20 6"/>',
+  calendar: '<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  route: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/>',
+  bell: '<path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Z"/><path d="M10 21h4"/>',
+  send: '<path d="M21 4 3 11l6 2.2L11 20l3-4 4.5 3.5L21 4Z"/>',
+  chev: '<path d="M9 5l7 7-7 7"/>',
+  home: '<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1v-8Z"/>',
+  wifi: '<path d="M3 9a14 14 0 0 1 18 0M6 12.5a9.5 9.5 0 0 1 12 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r=".8" fill="currentColor"/>'
+};
+const ico = (n, c = '') => `<svg class="ic ${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`;
+
+/* ============================================================
+   ДЕМО-ДАНІ (форма та сама, що прийде з бекенду на Етапі 2)
+   ============================================================ */
+const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const hash = s => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) | 0; return h; };
+const photo = id => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=240&h=240`;
+
+function hoursOf(m, date) { const h = m.hours && m.hours[dow(date)]; return h && h.length === 2 ? [toMin(h[0]), toMin(h[1])] : null; }
+
+function demoData() {
+  const today = kyivNow().date;
+  const services = [
+    { id: 's1', name: 'Чоловіча стрижка', description: 'Миття, стрижка, укладка', duration: 60, price: 700 },
+    { id: 's2', name: 'Стрижка + борода', description: 'Повний образ: волосся і борода', duration: 90, price: 1100 },
+    { id: 's3', name: 'Моделювання бороди', description: 'Форма, контур, догляд', duration: 30, price: 450 },
+    { id: 's4', name: 'Гоління голови', description: 'Гарячий рушник, небезпечна бритва', duration: 30, price: 500 },
+    { id: 's5', name: 'Дитяча стрижка', description: 'Для хлопців до 12 років', duration: 30, price: 500 }
+  ];
+  const masters = [
+    { id: 'm1', name: 'Андрій', role: 'Топ-барбер', photo: photo(33594031), services: 'all', hours: { 1: ['10:00', '20:00'], 2: ['10:00', '20:00'], 3: ['10:00', '20:00'], 4: ['10:00', '20:00'], 5: ['10:00', '20:00'], 6: ['10:00', '18:00'] } },
+    { id: 'm2', name: 'Дмитро', role: 'Барбер', photo: photo(4307710), services: 'all', hours: { 2: ['11:00', '21:00'], 3: ['11:00', '21:00'], 4: ['11:00', '21:00'], 5: ['11:00', '21:00'], 6: ['11:00', '19:00'] } },
+    { id: 'm3', name: 'Артем', role: 'Барбер · діти та класика', photo: photo(16811639), services: ['s1', 's3', 's4', 's5'], hours: { 1: ['12:00', '20:00'], 2: ['12:00', '20:00'], 3: ['12:00', '20:00'], 4: ['12:00', '20:00'], 5: ['12:00', '20:00'], 6: ['10:00', '16:00'] } }
+  ];
+  // винятки: відпустка, заблоковані години, спільний вихідний — так це виглядатиме в таблиці
+  const exceptions = [
+    { masterId: 'm2', dateFrom: addDays(today, 3), dateTo: addDays(today, 5), from: '', to: '', note: 'Відпустка' },
+    { masterId: 'm1', dateFrom: addDays(today, 2), dateTo: addDays(today, 2), from: '13:00', to: '15:00', note: 'Лікар' },
+    { masterId: 'all', dateFrom: addDays(today, 9), dateTo: addDays(today, 9), from: '', to: '', note: 'Вихідний' }
+  ];
+  // збережені демо-записи + «живий» запис, щоб «Мої записи» не були порожніми
+  let my = (lsGet('bk_demo_my') || []).filter(b => !(b.seed && b.date < today));
+  if (!my.some(b => b.seed)) {
+    let d = addDays(today, 1);
+    for (let i = 0; i < 7; i++, d = addDays(d, 1)) {
+      const m1 = masters[0];
+      if (hoursOf(m1, d) && !exceptions.some(e => e.masterId === 'm1' && d >= e.dateFrom && d <= e.dateTo)) break;
+    }
+    my.push({ id: 'DEMO1', seed: true, date: d, time: '17:00', duration: 60, serviceId: 's1', serviceName: 'Чоловіча стрижка', masterId: 'm1', masterName: 'Андрій', price: 700, status: 'confirmed', name: 'Демо', phone: '', comment: '' });
+  }
+  lsSet('bk_demo_my', my);
+  // «зайняті» інтервали: детерміновано з дати, щоб демо виглядало живим
+  let busy = [];
+  masters.forEach(m => {
+    for (let i = 0; i < 14; i++) {
+      const d = addDays(today, i), h = hoursOf(m, d);
+      if (!h) continue;
+      const r = rng(hash(m.id + d));
+      const n = 3 + Math.floor(r() * 4) + (dow(d) >= 5 ? 1 : 0), taken = [];
+      for (let k = 0; k < n; k++) {
+        const dur = [30, 60, 60, 90][Math.floor(r() * 4)];
+        const slots = Math.floor((h[1] - h[0] - dur) / 30) + 1;
+        if (slots <= 0) continue;
+        const s = h[0] + Math.floor(r() * slots) * 30;
+        if (taken.some(([a, b]) => s < b && s + dur > a)) continue;
+        taken.push([s, s + dur]);
+        busy.push({ masterId: m.id, date: d, from: toHM(s), to: toHM(s + dur) });
+      }
+    }
+  });
+  const overlap = (x, y) => x.masterId === y.masterId && x.date === y.date && toMin(x.from) < toMin(y.to) && toMin(x.to) > toMin(y.from);
+  my.filter(b => b.status !== 'cancelled').forEach(b => {
+    const bb = { masterId: b.masterId, date: b.date, from: b.time, to: toHM(toMin(b.time) + b.duration), bookingId: b.id };
+    busy = busy.filter(x => !overlap(x, bb));
+    busy.push(bb);
+  });
+  return { settings: {}, services, masters, exceptions, busy, my };
+}
+
+/* ============================================================
+   API: у демо — локально, з імітацією затримки.
+   На Етапі 2 тут працюватиме Google Apps Script.
+   ============================================================ */
+const profile = lsGet('bk_profile') || {};
+if (!profile.clientId) { profile.clientId = (window.crypto && crypto.randomUUID ? crypto.randomUUID() : 'c' + Math.random().toString(36).slice(2) + Date.now().toString(36)); lsSet('bk_profile', profile); }
+
+async function callApi(action, payload) {
+  // text/plain => «простий» запит, браузер не робить preflight (OPTIONS), тож CORS не заважає
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), 15000) : null;
+  try {
+    const r = await fetch(CONFIG.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', signal: ctrl ? ctrl.signal : undefined,
+      body: JSON.stringify({ action, initData: IS_TG ? tg.initData : '', clientId: profile.clientId, ...payload }) });
+    const j = await r.json();
+    if (!j.ok) { const e = new Error(j.error || 'API'); e.code = j.code || 'ERR'; throw e; }
+    return j.data;
+  } finally { if (timer) clearTimeout(timer); }
+}
+const uid = () => 'B' + Date.now().toString(36).toUpperCase() + Math.floor(Math.random() * 99);
+const API = {
+  async bootstrap() { if (!DEMO) return callApi('bootstrap', {}); await sleep(750); return demoData(); },
+  async my() { if (!DEMO) return callApi('my', {}); await sleep(250); return demoData().my; },
+  async create(p) {
+    if (!DEMO) return callApi('create', p);
+    await sleep(1000);
+    const dm = S.masters.find(x => x.id === p.masterId);
+    if (!dm || !slotsFor(dm, p.date, p.duration).includes(toMin(p.time))) { const e = new Error('SLOT_TAKEN'); e.code = 'SLOT_TAKEN'; throw e; }
+    const my = lsGet('bk_demo_my') || [];
+    const b = { id: uid(), date: p.date, time: p.time, duration: p.duration, serviceId: p.serviceId, serviceName: p.serviceName, masterId: p.masterId, masterName: p.masterName, price: p.price, status: 'new', name: p.name, phone: p.phone, comment: p.comment };
+    my.push(b); lsSet('bk_demo_my', my); return b;
+  },
+  async cancel(id) {
+    if (!DEMO) return callApi('cancel', { id });
+    await sleep(600);
+    const my = lsGet('bk_demo_my') || [];
+    const b = my.find(x => x.id === id); if (b) b.status = 'cancelled';
+    lsSet('bk_demo_my', my); return { id };
+  }
+};
+
+/* ---------- стан ---------- */
+const S = {
+  settings: { ...CONFIG.brand }, services: [], masters: [], exceptions: [], busy: [], my: null,
+  ready: false, readyP: null, sel: {}, form: { name: profile.name || '', phone: profile.phone || '', comment: '' }, last: null, submitting: false
+};
+if (!S.form.name && tgUser) S.form.name = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ');
+
+function applyTheme() {
+  const a = /^#[0-9a-f]{6}$/i.test(S.settings.accent) ? S.settings.accent : '#C9A45C';
+  const r = parseInt(a.slice(1, 3), 16), g = parseInt(a.slice(3, 5), 16), b = parseInt(a.slice(5, 7), 16);
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  const root = document.documentElement.style;
+  root.setProperty('--accent', a); root.setProperty('--accent-rgb', `${r},${g},${b}`); root.setProperty('--on-accent', lum > 0.58 ? '#111' : '#fff');
+  S.onAccent = lum > 0.58 ? '#111111' : '#ffffff'; S.accentHex = a;
+  document.title = S.settings.name;
+  $('#tbTitle').textContent = S.settings.name;
+  if (IS_TG) {
+    try { tg.setHeaderColor('#0a0a0b'); } catch (e) {}
+    try { tg.setBackgroundColor('#0a0a0b'); } catch (e) {}
+    try { tg.setBottomBarColor('#0a0a0b'); } catch (e) {}
+  }
+}
+function applyData(d) {
+  S.settings = { ...CONFIG.brand, ...(d.settings || {}) };
+  // числа з таблиці можуть прийти рядками — нормалізуємо, щоб арифметика не ламалась
+  ['cancelHours', 'slotStep', 'minLeadMinutes', 'daysAhead'].forEach(k => { const n = parseFloat(S.settings[k]); if (!Number.isNaN(n)) S.settings[k] = n; });
+  S.services = (d.services || []).map(s => ({ ...s, duration: parseInt(s.duration, 10) || 30, price: parseFloat(s.price) || 0 }));
+  S.masters = (d.masters || []).map(m => ({ ...m, services: (typeof m.services === 'string' && m.services !== 'all') ? m.services.split(',').map(x => x.trim()).filter(Boolean) : m.services }));
+  S.exceptions = d.exceptions || []; S.busy = d.busy || [];
+  if (d.my) S.my = d.my;
+  applyTheme();
+}
+function load(force) {
+  if (!force && S.readyP) return S.readyP;
+  if (force) { S.ready = false; S.readyP = null; lsDel('bk_cache'); }
+  S.readyP = (async () => {
+    const cached = !force && !DEMO && lsGet('bk_cache');
+    if (cached) { // показуємо одразу з кешу, свіже підтягуємо у фоні
+      applyData(cached); S.ready = true; applyDeepLink();
+      API.bootstrap().then(d => { applyData(d); lsSet('bk_cache', { ...d, my: undefined }); }).catch(() => {});
+      if (!S.my) API.my().then(m => { S.my = m; const scr = view.firstElementChild; if (scr && scr.dataset.name === 'home') paintNext(scr); }).catch(() => {});
+      return;
+    }
+    const d = await API.bootstrap();
+    applyData(d); S.ready = true;
+    if (!DEMO) lsSet('bk_cache', { ...d, my: undefined });
+    applyDeepLink();
+  })().catch(e => { S.readyP = null; throw e; });
+  return S.readyP;
+}
+
+/* ---------- глубокая ссылка из бота («Записатися знову»): ?s=<послуга>&m=<майстер|any> — одразу на вибір часу ---------- */
+let deepLinkDone = false;
+function applyDeepLink() {
+  if (deepLinkDone || !S.services.length) return;
+  let q; try { q = new URLSearchParams(location.search); } catch (e) { return; }
+  const s = q.get('s'), m = q.get('m');
+  if (!s || !m) return;
+  if (!S.services.some(x => x.id === s)) return;
+  let master = m;
+  if (master !== 'any') {
+    const mt = S.masters.find(x => x.id === master);
+    if (!mt) return;
+    if (Array.isArray(mt.services) && !mt.services.includes(s)) master = 'any'; // цей майстер не робить таку послугу — підберемо будь-якого
+  }
+  deepLinkDone = true;
+  S.sel = { service: s, master };
+  stack.length = 0; stack.push('home', 'services', 'masters');
+  show('time', 'fwd');
+}
+
+/* ---------- слоти ---------- */
+function blocksOf(m, date) {
+  const out = []; let off = false;
+  for (const e of S.exceptions) {
+    if (e.masterId && e.masterId !== 'all' && e.masterId !== m.id) continue;
+    const to = e.dateTo || e.dateFrom;
+    if (date < e.dateFrom || date > to) continue;
+    if (e.from && e.to) out.push([toMin(e.from), toMin(e.to)]); else off = true;
+  }
+  return off ? null : out;
+}
+function slotsFor(m, date, dur) {
+  const h = hoursOf(m, date); if (!h) return [];
+  const bl = blocksOf(m, date); if (!bl) return [];
+  const busy = S.busy.filter(b => b.masterId === m.id && b.date === date).map(b => [toMin(b.from), toMin(b.to)]);
+  const all = bl.concat(busy), now = kyivNow(), step = S.settings.slotStep || 30;
+  const minStart = date === now.date ? now.min + (S.settings.minLeadMinutes || 0) : -1;
+  const res = [];
+  for (let t = h[0]; t + dur <= h[1]; t += step) {
+    if (t < minStart) continue;
+    if (all.some(([a, b]) => t < b && t + dur > a)) continue;
+    res.push(t);
+  }
+  return res;
+}
+const mastersFor = svc => S.masters.filter(m => m.services === 'all' || !m.services || m.services.includes(svc.id));
+function slotMap(date, masterSel, svc) {
+  const list = masterSel === 'any' ? mastersFor(svc) : S.masters.filter(m => m.id === masterSel);
+  const map = new Map();
+  for (const m of list) for (const t of slotsFor(m, date, svc.duration)) { if (!map.has(t)) map.set(t, []); map.get(t).push(m.id); }
+  return new Map([...map.entries()].sort((a, b) => a[0] - b[0]));
+}
+function pickMaster(date, ids) { // «будь-який майстер» → той, у кого менше записів цього дня
+  let best = ids[0], bc = 1e9;
+  for (const id of ids) { const c = S.busy.filter(b => b.masterId === id && b.date === date).length; if (c < bc) { bc = c; best = id; } }
+  return best;
+}
+function nextSlot(masterSel, svc) {
+  const today = kyivNow().date;
+  for (let i = 0; i < (S.settings.daysAhead || 14); i++) {
+    const d = addDays(today, i), mp = slotMap(d, masterSel, svc);
+    if (mp.size) return { date: d, min: [...mp.keys()][0] };
+  }
+  return null;
+}
+
+/* ---------- записи ---------- */
+const minsUntil = b => absMin(b.date, toMin(b.time)) - (() => { const n = kyivNow(); return absMin(n.date, n.min); })();
+const isUpcoming = b => b.status !== 'cancelled' && minsUntil(b) >= 0;
+const canCancel = b => isUpcoming(b) && minsUntil(b) >= (S.settings.cancelHours || 0) * 60;
+function statusPill(b) {
+  if (b.status === 'cancelled') return '<span class="pill bad">Скасовано</span>';
+  if (minsUntil(b) < 0) return '<span class="pill">Минув</span>';
+  if (b.status === 'confirmed') return '<span class="pill ok">Підтверджено</span>';
+  return '<span class="pill wait">Чекає підтвердження</span>';
+}
+const mapsLink = () => S.settings.mapsUrl || ('https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(S.settings.address));
+const telLink = () => 'tel:' + String(S.settings.phone).replace(/[^\d+]/g, '');
+
+/* ---------- телефон +380 ---------- */
+function phoneNational(raw) {
+  let d = String(raw || '').replace(/\D/g, '');
+  if (d.startsWith('380')) d = d.slice(3); else if (d.startsWith('80')) d = d.slice(2); else if (d.startsWith('38')) d = d.slice(2); else if (d.startsWith('0')) d = d.slice(1);
+  if (d.startsWith('0')) d = d.slice(1);
+  return d.slice(0, 9);
+}
+function phoneDisplay(d) { return '+380 ' + [d.slice(0, 2), d.slice(2, 5), d.slice(5, 7), d.slice(7, 9)].filter(Boolean).join(' '); }
+const phoneFull = raw => { const d = phoneNational(raw); return d.length === 9 ? '+380' + d : ''; };
+
+/* ============================================================
+   UI-хелпери: нижня кнопка, шторка, тост
+   ============================================================ */
+const barEl = $('#bar'), barBtn = $('#barBtn');
+const Bar = {
+  h: null,
+  show({ text, onClick, disabled = false }) {
+    if (IS_TG) {
+      const mb = tg.MainButton;
+      if (this.h) mb.offClick(this.h);
+      this.h = onClick; mb.onClick(onClick);
+      mb.setParams({ text, color: S.accentHex, text_color: S.onAccent, is_active: !disabled, is_visible: true });
+    } else {
+      barBtn.textContent = text; barBtn.disabled = disabled; barBtn.onclick = disabled ? null : onClick;
+      barEl.classList.add('show');
+    }
+  },
+  hide() {
+    if (IS_TG) { if (this.h) { tg.MainButton.offClick(this.h); this.h = null; } tg.MainButton.hide(); }
+    else { barEl.classList.remove('show'); barBtn.onclick = null; }
+  },
+  loading(on) {
+    if (IS_TG) { on ? tg.MainButton.showProgress(false) : tg.MainButton.hideProgress(); }
+    else barBtn.classList.toggle('loading', on);
+  }
+};
+
+let toastT;
+function toast(msg, bad = false) {
+  const t = $('#toast'); t.textContent = msg; t.className = (bad ? 'bad ' : '') + 'show';
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3200);
+  bad ? hap.err() : hap.tap();
+}
+const sheetEl = $('#sheet');
+let sheetOpen = false;
+function openSheet(html, bind) {
+  $('#sheetBody').innerHTML = html; sheetEl.classList.add('show'); sheetOpen = true;
+  requestAnimationFrame(() => requestAnimationFrame(() => sheetEl.classList.add('open')));
+  bind && bind($('#sheetBody'));
+}
+function closeSheet(instant) {
+  if (!sheetOpen) return; sheetOpen = false; sheetEl.classList.remove('open');
+  setTimeout(() => { if (!sheetOpen) sheetEl.classList.remove('show'); }, instant ? 0 : 360);
+}
+$('#sheet .bd').addEventListener('click', () => closeSheet());
+
+/* ---------- навігація ---------- */
+const view = $('#view'), stack = ['home'], screens = {};
+let token = 0;
+function updateBack() {
+  const show = stack.length > 1;
+  if (IS_TG) { show ? tg.BackButton.show() : tg.BackButton.hide(); }
+  else { $('#topbar').classList.toggle('show', show); document.body.classList.toggle('has-topbar', show); }
+}
+function show(name, dir = 'fwd') {
+  const t = ++token; closeSheet(true);
+  const old = view.firstElementChild;
+  const go = () => {
+    if (t !== token) return;
+    view.innerHTML = '';
+    const el = document.createElement('section'); el.className = 'screen in-' + dir; el.dataset.name = name;
+    view.appendChild(el); window.scrollTo(0, 0); updateBack(); screens[name](el);
+  };
+  if (old && !REDUCED) { old.classList.add('out'); setTimeout(go, 110); } else go();
+}
+let lastNavAt = 0, lastNavName = '';
+function nav(name) { const t = Date.now(); if (name === lastNavName && t - lastNavAt < 350) return; lastNavAt = t; lastNavName = name; hap.tap(); stack.push(name); show(name, 'fwd'); }
+function resetTo(...names) { stack.length = 0; stack.push('home', ...names); show(stack[stack.length - 1], 'fwd'); }
+function back() {
+  if (sheetOpen) { closeSheet(); return; }
+  if (stack.length > 1) { hap.tap(); stack.pop(); show(stack[stack.length - 1], 'back'); }
+}
+$('#tbBack').innerHTML = ico('back');
+$('#tbBack').addEventListener('click', back);
+if (IS_TG) tg.BackButton.onClick(back);
+
+/* ---------- спільні шматки розмітки ---------- */
+const head = (step, title, sub = '') => `<div class="head"><div class="steps">${[1, 2, 3, 4].map(i => `<i class="${i <= step ? 'on' : ''}"></i>`).join('')}</div><div class="kicker">Крок ${step} з 4</div><h2>${title}</h2>${sub ? `<p class="sub">${sub}</p>` : ''}</div>`;
+const skeletons = (n, h = 80) => Array.from({ length: n }, () => `<div class="sk" style="height:${h}px"></div>`).join('');
+const avatar = (m, cls = '') => `<div class="ava ${cls}"><span>${esc((m.name || '?').charAt(0))}</span>${m.photo ? `<img src="${esc(m.photo)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</div>`;
+function errorView(el, retry) {
+  el.innerHTML = `<div class="empty" style="padding-top:120px"><div class="em">${ico('wifi')}</div><h3>Немає звʼязку</h3><p>Перевірте інтернет і спробуйте ще раз.</p><button class="btn primary" id="retry">Спробувати ще раз</button></div>`;
+  Bar.hide(); $('#retry', el).onclick = () => { hap.tap(); retry(); };
+}
+async function needData(el, rerender) {
+  if (S.ready) return true;
+  try { await load(); } catch (e) { if (el.isConnected) errorView(el, rerender); return false; }
+  return el.isConnected;
+}
+const selSvc = () => S.services.find(s => s.id === S.sel.service);
+const selMaster = () => S.masters.find(m => m.id === S.sel.masterId);
+
+/* ============================================================
+   ЕКРАНИ
+   ============================================================ */
+
+/* ----- Головний ----- */
+let logoTaps = 0, logoT;
+screens.home = el => {
+  const B = S.settings;
+  const initials = B.name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  el.innerHTML = `
+    <div class="hero">
+      <div class="cover" style="background-image:url('${esc(B.cover)}')"></div>
+      <div class="hero-in stag">
+        <div class="logo" id="logo" style="--i:0">${B.logo ? `<img src="${esc(B.logo)}" alt="" data-ini="${esc(initials)}" onerror="this.remove();this.parentNode.textContent=this.dataset.ini">` : esc(initials)}</div>
+        <h1 class="brand" style="--i:1">${esc(B.name)}</h1>
+        <p class="tag" style="--i:2">${esc(B.tagline)}</p>
+        <div class="chips" style="--i:3">
+          <span class="chip" id="status" style="display:none"></span>
+          <a class="chip" href="${esc(mapsLink())}" data-open>${ico('pin')}<span class="tx">${esc(B.address)}</span></a>
+        </div>
+      </div>
+    </div>
+    <div class="pad stag" style="padding-top:2px">
+      <div class="cta" style="--i:4">
+        <button class="btn primary xl" id="book">${ico('scissors')}Записатися</button>
+        <button class="btn ghost xl" id="my">${ico('calendar')}Мої записи<span class="badge" id="cnt" style="display:none"></span></button>
+      </div>
+      <div id="nextBox" style="--i:5"></div>
+      <div class="info" style="--i:6">
+        ${B.phone ? `<a href="${esc(telLink())}">${ico('phone')}<div class="grow">${esc(B.phone)}<small>Зателефонувати</small></div>${ico('chev')}</a>` : ''}
+        ${B.instagram ? `<a href="https://instagram.com/${esc(B.instagram)}" data-open>${ico('insta')}<div class="grow">@${esc(B.instagram)}<small>Instagram</small></div>${ico('chev')}</a>` : ''}
+        <a href="${esc(mapsLink())}" data-open>${ico('route')}<div class="grow">Прокласти маршрут<small>Google Maps</small></div>${ico('chev')}</a>
+      </div>
+    </div>`;
+  Bar.hide();
+  $('#book', el).onclick = () => { S.sel = {}; nav('services'); };
+  $('#my', el).onclick = () => nav('my');
+  el.querySelectorAll('[data-open]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); hap.tap(); openUrl(a.href); }));
+  $('#logo', el).addEventListener('click', () => { // 5 тапів по лого в демо = скинути демо-записи
+    if (!DEMO) return; clearTimeout(logoT); logoT = setTimeout(() => logoTaps = 0, 2500);
+    if (++logoTaps >= 5) { lsDel('bk_demo_my'); toast('Демо скинуто'); setTimeout(() => location.reload(), 600); }
+  });
+  // дані підтягуємо у фоні — кнопки доступні одразу
+  const paint = () => {
+    if (!el.isConnected) return;
+    const b = S.settings;
+    const n = kyivNow();
+    let works = false, openNow = false, closeOpen = -1, nextOpen = 1e9;
+    S.masters.forEach(m => {
+      const h = hoursOf(m, n.date), bl = blocksOf(m, n.date); if (!h || !bl) return;
+      works = true;
+      const blockedAt = t => bl.some(([a, b]) => t >= a && t < b);
+      const effStart = t => { const blk = bl.find(([a, b]) => t >= a && t < b); return blk ? (blk[1] < h[1] ? blk[1] : null) : t; };
+      if (n.min >= h[0] && n.min < h[1] && !blockedAt(n.min)) { openNow = true; closeOpen = Math.max(closeOpen, h[1]); }
+      let cand = null;
+      if (n.min < h[0]) cand = effStart(h[0]);
+      else if (n.min < h[1] && blockedAt(n.min)) cand = effStart(n.min);
+      if (cand != null) nextOpen = Math.min(nextOpen, cand);
+    });
+    let st = null;
+    if (S.masters.length) st = !works ? { t: 'Сьогодні вихідний', on: 0 } : openNow ? { t: `Відчинено до ${toHM(closeOpen)}`, on: 1 } : nextOpen < 1e9 ? { t: `Сьогодні з ${toHM(nextOpen)}`, on: 0 } : { t: 'Сьогодні вже зачинено', on: 0 };
+    const sEl = $('#status', el);
+    if (st) { sEl.style.display = ''; sEl.className = 'chip' + (st.on ? ' on' : ''); sEl.innerHTML = `<i class="dot"></i><span class="tx">${st.t}</span>`; }
+    paintNext(el);
+  };
+  needData(el, () => show('home')).then(ok => ok && paint());
+  if (S.ready) paint();
+};
+function paintNext(el) {
+  if (!el.isConnected || !el.querySelector('#nextBox') || !S.my) return;
+  const up = S.my.filter(isUpcoming).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  const cnt = $('#cnt', el);
+  if (cnt) { cnt.style.display = up.length ? '' : 'none'; cnt.textContent = up.length; }
+  const nb = $('#nextBox', el);
+  if (!up.length) { nb.innerHTML = ''; return; }
+  const b = up[0];
+  nb.innerHTML = `<button class="next" id="nextCard"><div class="grow"><div class="k">Найближчий запис</div><div class="v">${cap(relDay(b.date))}, ${b.time}</div><div class="s">${esc(b.serviceName)} · ${esc(b.masterName)}</div></div>${ico('chev')}</button>`;
+  $('#nextCard', nb).onclick = () => nav('my');
+}
+
+/* ----- Крок 1: послуга ----- */
+screens.services = async el => {
+  el.innerHTML = head(1, 'Що робимо?', 'Оберіть послугу') + `<div class="list" id="list">${skeletons(5)}</div>`;
+  Bar.hide();
+  if (!await needData(el, () => show('services'))) return;
+  const list = $('#list', el);
+  if (!S.services.length) {
+    list.style.display = 'block';
+    list.innerHTML = `<div class="empty"><div class="em">${ico('scissors')}</div><h3>Послуг поки немає</h3><p>Зателефонуйте — підкажемо ціни й запишемо.</p><a class="btn primary" href="${esc(telLink())}">${ico('phone')}Зателефонувати</a></div>`;
+    Bar.hide(); return;
+  }
+  list.classList.add('stag');
+  list.innerHTML = S.services.map((s, i) => `<button class="card ${S.sel.service === s.id ? 'sel' : ''}" data-id="${esc(s.id)}" style="--i:${i}">
+      <div class="grow"><div class="t">${esc(s.name)}</div>${s.description ? `<div class="d">${esc(s.description)}</div>` : ''}<div class="d">${ico('clock')}${s.duration} хв</div></div>
+      <div class="price">${fmtPrice(s.price)}<small>грн</small></div><span class="tick">${ico('check')}</span></button>`).join('');
+  const setBar = () => { const s = selSvc(); Bar.show({ text: s ? `Далі · ${fmtPrice(s.price)} грн` : 'Оберіть послугу', disabled: !s, onClick: () => nav('masters') }); };
+  setBar();
+  list.onclick = e => {
+    const c = e.target.closest('.card'); if (!c) return;
+    if (S.sel.service !== c.dataset.id) { S.sel = { service: c.dataset.id }; }
+    list.querySelectorAll('.card').forEach(x => x.classList.toggle('sel', x === c));
+    hap.sel(); setBar();
+  };
+};
+
+/* ----- Крок 2: майстер ----- */
+screens.masters = async el => {
+  if (!selSvc()) { stack.pop(); return show('services', 'back'); }
+  el.innerHTML = head(2, 'До кого підемо?', 'Оберіть майстра або довірте вибір нам') + `<div class="list" id="list">${skeletons(3, 92)}</div>`;
+  if (!await needData(el, () => show('masters'))) return;
+  const svc = selSvc(), ms = mastersFor(svc), list = $('#list', el);
+  if (!ms.length) {
+    list.style.display = 'block';
+    list.innerHTML = `<div class="empty"><div class="em">${ico('scissors')}</div><h3>Немає майстрів</h3><p>На цю послугу поки нікого не призначено. Зателефонуйте — щось придумаємо.</p><a class="btn primary" href="${esc(telLink())}">${ico('phone')}Зателефонувати</a></div>`;
+    Bar.hide(); return;
+  }
+  const anyNext = nextSlot('any', svc);
+  const soon = n => n ? `<div class="soon">Найближче: ${relDay(n.date)} о ${toHM(n.min)}</div>` : '<div class="soon none">Немає вільних місць</div>';
+  list.classList.add('stag');
+  list.innerHTML = `<button class="card ${S.sel.master === 'any' ? 'sel' : ''} ${anyNext ? '' : 'off'}" data-id="any" style="--i:0">
+      <div class="stack">${ms.slice(0, 3).map(m => avatar(m)).join('')}</div>
+      <div class="grow"><div class="t">Будь-який майстер</div><div class="d">Знайдемо найближчий вільний час</div>${soon(anyNext)}</div><span class="tick">${ico('check')}</span></button>` +
+    ms.map((m, i) => { const n = nextSlot(m.id, svc); return `<button class="card ${S.sel.master === m.id ? 'sel' : ''} ${n ? '' : 'off'}" data-id="${esc(m.id)}" style="--i:${i + 1}">
+      ${avatar(m)}<div class="grow"><div class="t">${esc(m.name)}</div><div class="d">${esc(m.role || '')}</div>${soon(n)}</div><span class="tick">${ico('check')}</span></button>`; }).join('');
+  const setBar = () => Bar.show({ text: S.sel.master ? 'Обрати дату й час' : 'Оберіть майстра', disabled: !S.sel.master, onClick: () => nav('time') });
+  setBar();
+  list.onclick = e => {
+    const c = e.target.closest('.card'); if (!c) return;
+    if (S.sel.master !== c.dataset.id) { S.sel.master = c.dataset.id; S.sel.date = null; S.sel.time = null; S.sel.masterId = null; }
+    list.querySelectorAll('.card').forEach(x => x.classList.toggle('sel', x === c));
+    hap.sel(); setBar();
+  };
+};
+
+/* ----- Крок 3: дата й час ----- */
+screens.time = async el => {
+  if (!selSvc()) { stack.pop(); return show('services', 'back'); }
+  if (!S.sel.master) { stack.pop(); return show('masters', 'back'); }
+  const svc = selSvc();
+  const mTxt = S.sel.master === 'any' ? 'Будь-який майстер' : (S.masters.find(m => m.id === S.sel.master) || {}).name;
+  el.innerHTML = head(3, 'Коли зручно?', `${esc(svc.name)} · ${esc(mTxt)}`) + `<div class="strip">${Array.from({ length: 7 }, () => '<div class="sk" style="width:62px;height:84px;flex:none"></div>').join('')}</div><div class="list" style="margin-top:14px">${skeletons(2, 54)}</div>`;
+  if (!await needData(el, () => show('time'))) return;
+  const today = kyivNow().date, N = S.settings.daysAhead || 14;
+  const days = Array.from({ length: N }, (_, i) => addDays(today, i)), maps = {};
+  days.forEach(d => maps[d] = slotMap(d, S.sel.master, svc));
+  if (!S.sel.date || !maps[S.sel.date] || !maps[S.sel.date].size) { S.sel.date = days.find(d => maps[d].size) || null; S.sel.time = null; }
+  if (S.sel.time != null && !(maps[S.sel.date] && maps[S.sel.date].has(S.sel.time))) S.sel.time = null;
+
+  if (!S.sel.date) {
+    el.innerHTML = head(3, 'Коли зручно?') + `<div class="empty"><div class="em">${ico('calendar')}</div><h3>Вільних місць немає</h3><p>На найближчі ${N} днів усе зайнято. Зателефонуйте — щось придумаємо.</p><a class="btn primary" href="${esc(telLink())}">${ico('phone')}Зателефонувати</a></div>`;
+    Bar.hide(); return;
+  }
+  el.innerHTML = head(3, 'Коли зручно?', `${esc(svc.name)} · ${esc(mTxt)}`) + `
+    <div class="strip" id="strip">${days.map(d => `<button class="day ${maps[d].size ? '' : 'off'} ${d === today ? 'today' : ''} ${d === S.sel.date ? 'sel' : ''}" data-d="${d}"><span class="w">${WD_S[dow(d)]}</span><span class="n">${dayNum(d)}</span><span class="mo">${dayNum(d) === 1 ? MON_S[monIdx(d)] : ''}</span></button>`).join('')}</div>
+    <div class="daytitle"><b id="dtT"></b><span id="dtC"></span></div><div id="slots"></div>`;
+  const slotsEl = $('#slots', el);
+  const setBar = () => {
+    const ok = S.sel.time != null;
+    Bar.show({ text: ok ? `Далі · ${relDay(S.sel.date)}, ${toHM(S.sel.time)}` : 'Оберіть час', disabled: !ok, onClick: () => nav('confirm') });
+  };
+  const paintSlots = () => {
+    const mp = maps[S.sel.date], times = [...mp.keys()];
+    $('#dtT', el).textContent = longDate(S.sel.date);
+    $('#dtC', el).textContent = `${times.length} ${plural(times.length, ['вільний слот', 'вільні слоти', 'вільних слотів'])}`;
+    const groups = [['Ранок', t => t < 720], ['День', t => t >= 720 && t < 1020], ['Вечір', t => t >= 1020]];
+    slotsEl.innerHTML = groups.map(([n, f]) => { const ts = times.filter(f); return ts.length ? `<div class="grp fade"><h4>${n}</h4><div class="times">${ts.map(t => `<button class="time ${t === S.sel.time ? 'sel' : ''}" data-t="${t}">${toHM(t)}</button>`).join('')}</div></div>` : ''; }).join('');
+    setBar();
+  };
+  paintSlots();
+  const sel = $('.day.sel', el); if (sel) sel.scrollIntoView({ inline: 'center', block: 'nearest' });
+  $('#strip', el).onclick = e => {
+    const b = e.target.closest('.day'); if (!b || b.classList.contains('off')) return;
+    if (S.sel.date !== b.dataset.d) { S.sel.date = b.dataset.d; S.sel.time = null; S.sel.masterId = null; }
+    el.querySelectorAll('.day').forEach(x => x.classList.toggle('sel', x === b));
+    hap.sel(); paintSlots();
+  };
+  slotsEl.onclick = e => {
+    const b = e.target.closest('.time'); if (!b) return;
+    S.sel.time = +b.dataset.t; S.sel.masterId = pickMaster(S.sel.date, maps[S.sel.date].get(S.sel.time));
+    slotsEl.querySelectorAll('.time').forEach(x => x.classList.toggle('sel', x === b));
+    hap.sel(); setBar();
+  };
+};
+
+/* ----- Крок 4: підтвердження ----- */
+let contactWaiting = false;
+function gotPhone(raw) {
+  const d = phoneNational(raw); if (d.length !== 9) return false;
+  S.form.phone = phoneDisplay(d); contactWaiting = false;
+  const inp = $('#fPhone'); if (inp) { inp.value = S.form.phone; inp.closest('.field').classList.remove('err'); }
+  toast('Номер додано'); return true;
+}
+function phoneFromEvent(ev) {
+  try {
+    if (!ev) return '';
+    const u = ev.responseUnsafe && ev.responseUnsafe.contact; if (u && u.phone_number) return u.phone_number;
+    if (typeof ev.response === 'string') { const c = new URLSearchParams(ev.response).get('contact'); if (c) return JSON.parse(c).phone_number || ''; }
+  } catch (e) {}
+  return '';
+}
+if (IS_TG && tg.onEvent) tg.onEvent('contactRequested', ev => { const p = phoneFromEvent(ev); if (p) gotPhone(p); });
+function shareContact() {
+  if (!(IS_TG && tg.requestContact)) return;
+  contactWaiting = true;
+  tg.requestContact((shared, ev) => {
+    if (!shared) { contactWaiting = false; return; }
+    const p = phoneFromEvent(ev);
+    if (p) { gotPhone(p); return; }
+    setTimeout(() => { if (contactWaiting) { contactWaiting = false; toast('Telegram не передав номер сюди — введіть його вручну', true); const i = $('#fPhone'); i && i.focus(); } }, 900);
+  });
+}
+
+screens.confirm = el => {
+  const svc = selSvc(), m = selMaster();
+  if (!svc || !m || S.sel.time == null) { stack.length = 1; return show('home', 'back'); }
+  const end = S.sel.time + svc.duration;
+  el.innerHTML = head(4, 'Залишилось підтвердити') + `
+    <div class="sum stag">
+      <div class="row" style="--i:0"><span class="k">Послуга</span><span class="v">${esc(svc.name)}</span></div>
+      <div class="row" style="--i:1"><span class="k">Майстер</span><span class="v">${avatar(m, 'sm')}${esc(m.name)}</span></div>
+      <div class="row" style="--i:2"><span class="k">Коли</span><span class="v">${(relDay(S.sel.date) === 'сьогодні' || relDay(S.sel.date) === 'завтра') ? cap(relDay(S.sel.date)) : cap(WD_L[dow(S.sel.date)])}, ${dayNum(S.sel.date)} ${MON_G[monIdx(S.sel.date)]}, ${toHM(S.sel.time)}–${toHM(end)}</span></div>
+      <div class="row total" style="--i:3"><span class="k">До сплати на місці</span><span class="v">${fmtPrice(svc.price)} грн</span></div>
+    </div>
+    <div class="form">
+      <div class="field" id="gName"><label for="fName">Ваше імʼя</label><input id="fName" type="text" autocomplete="name" placeholder="Як до вас звертатись" maxlength="60" value="${esc(S.form.name)}"><div class="em">Вкажіть імʼя — хоча б дві літери</div></div>
+      <div class="field" id="gPhone"><label for="fPhone">Телефон</label><input id="fPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+380 XX XXX XX XX" value="${S.form.phone ? esc(S.form.phone) : ''}"><div class="em">Введіть номер повністю: +380 і 9 цифр</div>
+        ${IS_TG && tg.requestContact && tgAtLeast('6.9') ? `<button class="btn ghost sm share" id="share" type="button">${ico('send')}Поділитися номером з Telegram</button>` : ''}</div>
+      <div class="field"><label for="fCom">Коментар <span style="opacity:.6">(необовʼязково)</span></label><textarea id="fCom" maxlength="200" placeholder="Наприклад: хочу як на фото, або прийду з сином">${esc(S.form.comment)}</textarea></div>
+    </div>`;
+  const fName = $('#fName', el), fPhone = $('#fPhone', el), fCom = $('#fCom', el);
+  fName.oninput = () => { S.form.name = fName.value; $('#gName', el).classList.remove('err'); };
+  fCom.oninput = () => { S.form.comment = fCom.value; };
+  fPhone.onfocus = () => { if (!fPhone.value) fPhone.value = '+380 '; };
+  fPhone.onblur = () => { if (phoneNational(fPhone.value).length === 0) fPhone.value = ''; };
+  fPhone.oninput = () => { const d = phoneNational(fPhone.value); fPhone.value = phoneDisplay(d); S.form.phone = fPhone.value; $('#gPhone', el).classList.remove('err'); };
+  const sh = $('#share', el); if (sh) sh.onclick = () => { hap.tap(); shareContact(); };
+  Bar.show({ text: 'Підтвердити запис', onClick: submit });
+};
+
+async function submit() {
+  if (S.submitting) return;
+  const el = $('.screen'); if (!el || el.dataset.name !== 'confirm') return;
+  const nameInp = $('#fName', el), phoneInp = $('#fPhone', el), comInp = $('#fCom', el);
+  if (nameInp) S.form.name = nameInp.value;
+  if (phoneInp) S.form.phone = phoneInp.value;
+  if (comInp) S.form.comment = comInp.value;
+  const name = S.form.name.trim(), phone = phoneFull(S.form.phone);
+  let bad = null;
+  if (name.length < 2) { $('#gName', el).classList.add('err'); bad = bad || $('#fName', el); }
+  if (!phone) { $('#gPhone', el).classList.add('err'); bad = bad || $('#fPhone', el); }
+  if (bad) { hap.err(); bad.scrollIntoView({ block: 'center', behavior: 'smooth' }); if (!IS_TG) bad.focus({ preventScroll: true }); return; }
+  const svc = selSvc(), m = selMaster();
+  S.submitting = true; Bar.loading(true);
+  try {
+    const b = await API.create({
+      serviceId: svc.id, serviceName: svc.name, duration: svc.duration, price: svc.price, masterId: m.id, masterName: m.name, anyMaster: S.sel.master === 'any',
+      date: S.sel.date, time: toHM(S.sel.time), name, phone, comment: S.form.comment.trim()
+    });
+    profile.name = name; profile.phone = S.form.phone; lsSet('bk_profile', profile);
+    S.busy.push({ masterId: b.masterId, date: b.date, from: b.time, to: toHM(toMin(b.time) + b.duration), bookingId: b.id });
+    S.my = [...(S.my || []), b]; S.last = b; S.sel = {}; S.form.comment = '';
+    hap.ok(); Bar.loading(false); S.submitting = false;
+    stack.length = 0; stack.push('home', 'success'); show('success', 'fwd');
+    if (!DEMO && IS_TG && tg.requestWriteAccess && tgAtLeast('6.9')) setTimeout(() => { try { tg.requestWriteAccess(); } catch (e) {} }, 1600);
+  } catch (e) {
+    Bar.loading(false); S.submitting = false;
+    if (e.code === 'SLOT_TAKEN') {
+      toast('Цей час щойно зайняли. Оберіть інший', true);
+      S.sel.time = null;
+      try { await load(true); } catch (_) {}
+      stack.pop(); show('time', 'back');
+    } else toast('Не вдалося записати. Перевірте інтернет і спробуйте ще раз', true);
+  }
+}
+
+/* ----- Успіх ----- */
+screens.success = el => {
+  const b = S.last; if (!b) { stack.length = 1; return show('home', 'back'); }
+  const end = toHM(toMin(b.time) + b.duration);
+  // Бот реально работает, только если бэкенд подтвердил botEnabled (токен задан) и известно имя бота.
+  // Иначе — не обещаем напоминания.
+  const botUser = (S.settings && S.settings.botUsername) || CONFIG.BOT_USERNAME;
+  const botReady = !!(S.settings && S.settings.botEnabled) && !!botUser;
+  const last4 = String(b.phone || '').replace(/\D/g, '').slice(-4);
+  const botUrl = botReady ? `https://t.me/${botUser}?start=b_${encodeURIComponent(b.id)}${last4 ? '_' + last4 : ''}` : '';
+  const sub = !botReady ? 'Чекаємо на вас! Адресу й час — у квитку нижче.'
+    : IS_TG ? 'Чекаємо на вас! Натисніть «Увімкнути нагадування» — і бот нагадає за добу і за 2 години до візиту.'
+    : 'Чекаємо на вас. Хочете нагадування за добу і за 2 години? Підключіть Telegram — кнопка нижче.';
+  el.innerHTML = `<div class="ok-wrap">
+      <div class="check"><svg viewBox="0 0 100 100"><circle class="c" cx="50" cy="50" r="46"/><path class="m" d="M30 52l14 14 27-30"/></svg></div>
+      <h2>Ви записані!</h2>
+      <p class="sub">${sub}</p>
+      <div class="ticket stag">
+        <div class="when" style="--i:0"><small>${(relDay(b.date) === 'сьогодні' || relDay(b.date) === 'завтра') ? cap(relDay(b.date)) : cap(WD_L[dow(b.date)])}</small>${dayNum(b.date)} ${MON_G[monIdx(b.date)]}, ${b.time}–${end}</div>
+        <div class="sep"></div>
+        <div class="row" style="--i:1"><span class="k">Послуга</span><span class="v">${esc(b.serviceName)}</span></div>
+        <div class="row" style="--i:2"><span class="k">Майстер</span><span class="v">${esc(b.masterName)}</span></div>
+        <div class="row" style="--i:3"><span class="k">Адреса</span><span class="v" style="max-width:62%">${esc(S.settings.address)}</span></div>
+        <div class="row total" style="--i:4"><span class="k">До сплати на місці</span><span class="v">${fmtPrice(b.price)} грн</span></div>
+      </div>
+      <div class="acts">
+        ${!IS_TG && botReady ? `<a class="btn primary xl" id="remind" href="${esc(botUrl)}">${ico('bell')}Отримати нагадування в Telegram</a>` : ''}
+        ${IS_TG && botReady ? `<a class="btn primary xl" id="remind" href="${esc(botUrl)}">${ico('bell')}Увімкнути нагадування</a>` : ''}
+        <a class="btn ${IS_TG && !botReady ? 'primary' : 'ghost'} xl" id="route" href="${esc(mapsLink())}">${ico('route')}Маршрут у Google Maps</a>
+        <button class="btn ghost" id="toMy">${ico('calendar')}Мої записи</button>
+        <button class="btn ghost" id="toHome">${ico('home')}На головну</button>
+      </div></div>`;
+  Bar.hide();
+  $('#route', el).onclick = e => { e.preventDefault(); hap.tap(); openUrl(mapsLink()); };
+  const rm = $('#remind', el);
+  if (rm) rm.onclick = e => { e.preventDefault(); hap.tap(); if (!botUrl) toast('Нагадування ще не підключені'); else openUrl(botUrl); };
+  $('#toMy', el).onclick = () => { hap.tap(); stack.length = 0; stack.push('home', 'my'); show('my', 'fwd'); };
+  $('#toHome', el).onclick = () => { hap.tap(); stack.length = 0; stack.push('home'); show('home', 'back'); };
+};
+
+/* ----- Мої записи ----- */
+screens.my = async el => {
+  Bar.hide();
+  const draw = () => {
+    if (!el.isConnected) return;
+    const all = S.my || [];
+    const up = all.filter(isUpcoming).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+    const hist = all.filter(b => !isUpcoming(b)).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time)).slice(0, 8);
+    const card = (b, i, isUp) => {
+      const can = isUp && canCancel(b);
+      return `<div class="bk ${b.status === 'cancelled' ? 'dim' : ''}" style="--i:${i}">
+        <div class="bk-top"><div class="bk-date"><b>${dayNum(b.date)}</b><span>${MON_S[monIdx(b.date)]}</span></div>
+          <div class="grow"><div class="t">${esc(b.serviceName)}</div><div class="d">${ico('clock')}${cap(WD_S[dow(b.date)])}, ${b.time}</div><div class="d">${esc(b.masterName)} · ${fmtPrice(b.price)} грн</div></div>${statusPill(b)}</div>
+        ${isUp ? `<div class="bk-act">${can ? `<button class="btn danger sm" data-cancel="${esc(b.id)}">Скасувати запис</button>` : `<p class="bk-note">Скасувати онлайн можна не пізніше ніж за ${S.settings.cancelHours} ${plural(S.settings.cancelHours, ['годину', 'години', 'годин'])} до візиту. Якщо щось змінилось — <a href="${esc(telLink())}">зателефонуйте нам</a>.</p>`}</div>` : ''}</div>`;
+    };
+    if (!all.length) {
+      el.innerHTML = `<div class="head" style="padding-bottom:0"><div class="kicker">Профіль</div><h2>Мої записи</h2></div><div class="empty"><div class="em">${ico('calendar')}</div><h3>Поки порожньо</h3><p>Запишіться — і тут зʼявиться ваш візит.</p><button class="btn primary" id="go">${ico('scissors')}Записатися</button></div>`;
+      $('#go', el).onclick = () => { S.sel = {}; hap.tap(); stack.length = 0; stack.push('home', 'services'); show('services', 'fwd'); };
+      return;
+    }
+    el.innerHTML = `<div class="head" style="padding-bottom:6px"><div class="kicker">Профіль</div><h2>Мої записи</h2></div>
+      ${up.length ? `<div class="list stag" style="margin-top:10px">${up.map((b, i) => card(b, i, true)).join('')}</div>` : `<p class="sub" style="padding:0 20px">Майбутніх записів немає.</p><div class="pad" style="margin-top:16px"><button class="btn primary" id="go">${ico('scissors')}Записатися</button></div>`}
+      ${hist.length ? `<div class="sec">Історія</div><div class="list stag">${hist.map((b, i) => card(b, i, false)).join('')}</div>` : ''}`;
+    const go = $('#go', el); if (go) go.onclick = () => { S.sel = {}; hap.tap(); stack.length = 0; stack.push('home', 'services'); show('services', 'fwd'); };
+    el.querySelectorAll('[data-cancel]').forEach(btn => btn.onclick = () => askCancel(S.my.find(x => x.id === btn.dataset.cancel), draw));
+  };
+  if (S.my) draw(); else el.innerHTML = `<div class="head"><div class="kicker">Профіль</div><h2>Мої записи</h2></div><div class="list">${skeletons(2, 130)}</div>`;
+  try { // тихо оновлюємо зі «сховища»
+    if (!S.ready) await load();
+    const fresh = await API.my();
+    if (!el.isConnected) return;
+    const changed = JSON.stringify(fresh) !== JSON.stringify(S.my);
+    S.my = fresh; if (changed || !el.querySelector('.bk, .empty')) draw();
+  } catch (e) { if (el.isConnected && !S.my) errorView(el, () => show('my')); }
+};
+function askCancel(b, redraw) {
+  if (!b) return; hap.tap();
+  openSheet(`<h3>Скасувати запис?</h3><p>${esc(b.serviceName)} · ${longDate(b.date)}, ${b.time}<br>Майстер: ${esc(b.masterName)}</p>
+    <div class="btns"><button class="btn danger" id="yes">Так, скасувати</button><button class="btn ghost" id="no">Залишити</button></div>`, root => {
+    $('#no', root).onclick = () => { hap.tap(); closeSheet(); };
+    $('#yes', root).onclick = async () => {
+      const y = $('#yes', root); y.disabled = true; y.textContent = 'Скасовуємо…';
+      try {
+        await API.cancel(b.id);
+        b.status = 'cancelled'; S.busy = S.busy.filter(x => x.bookingId !== b.id);
+        closeSheet(); hap.ok(); toast('Запис скасовано'); redraw();
+        API.my().then(f => { if (JSON.stringify(f) !== JSON.stringify(S.my)) { S.my = f; redraw(); } }).catch(() => {});
+      } catch (e) { y.disabled = false; y.textContent = 'Так, скасувати'; toast(e.code === 'TOO_LATE' ? 'Вже запізно скасовувати онлайн — зателефонуйте нам' : 'Не вдалося скасувати. Спробуйте ще раз', true); }
+    };
+  });
+}
+
+/* ---------- старт ---------- */
+applyTheme();
+show('home');
+load().catch(() => {});
+})();
+</script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a676710e9a17098e',t:'MTc5Njg0NDgwNw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a676710e9a17098e',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
